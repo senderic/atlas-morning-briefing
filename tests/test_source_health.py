@@ -4,6 +4,7 @@
 import json
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -353,6 +354,10 @@ def _zone_record(ts, yield_=None, hard_error=None, pipeline="atlas"):
             "yield": yield_, "hard_error": hard_error, "newest_entry": None}
 
 
+def _days_ago(days):
+    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+
 class TestDetectRotDeadUrl:
     def test_probe_bad_first_sighting_is_warn(self):
         history = [_feed_record("2026-08-25T06:00:00-07:00", "Anthropic", yield_=0)]
@@ -396,7 +401,7 @@ class TestDetectRotDeadUrl:
 
     def test_healthy_probe_no_history_produces_nothing(self):
         probes = [{"name": "Karpathy", "url": "u", "status": 200, "content_type": "application/xml",
-                   "entries": 3, "newest_entry": "2026-08-01T00:00:00+00:00", "error": None}]
+                   "entries": 3, "newest_entry": _days_ago(5), "error": None}]
         findings = detect_rot([], probes=probes)
         assert [f for f in findings if f.code == "feed-dead-url"] == []
 
@@ -602,13 +607,13 @@ class TestDetectRotFrozenFeed:
 
     def test_recently_updated_feed_does_not_fire(self):
         probes = [{"name": "Karpathy", "url": "u", "status": 200, "content_type": "application/xml",
-                   "entries": 3, "newest_entry": "2026-08-20T00:00:00+00:00", "error": None}]
+                   "entries": 3, "newest_entry": _days_ago(5), "error": None}]
         findings = detect_rot([], probes=probes)
         assert [f for f in findings if f.code == "feed-frozen"] == []
 
     def test_per_feed_stale_override_exempts_slow_blogger(self):
         probes = [{"name": "Lilian Weng", "url": "u", "status": 200, "content_type": "application/xml",
-                   "entries": 1, "newest_entry": "2025-01-01T00:00:00+00:00", "error": None}]
+                   "entries": 1, "newest_entry": _days_ago(180), "error": None}]
         rules = {"stale_after_days": 90, "feed_overrides": {"Lilian Weng": {"stale_after_days": 3650}}}
         findings = detect_rot([], probes=probes, rules=rules)
         assert [f for f in findings if f.code == "feed-frozen"] == []
@@ -630,7 +635,6 @@ class TestDetectRotFrozenFeed:
 
 
 def _dates(n, start="2026-08-01"):
-    from datetime import datetime, timedelta
     base = datetime.fromisoformat(start)
     return [(base + timedelta(days=i)).strftime("%Y-%m-%dT06:00:00-07:00") for i in range(n)]
 
