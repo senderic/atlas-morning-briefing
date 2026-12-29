@@ -1469,7 +1469,7 @@ def test_judge_lands_on_codex_through_the_shared_chain(config_name):
 
     client = build_llm_client(config)
 
-    assert client.chains["medium"][0].model == "codex/gpt-5.6-terra"
+    assert client.chains["medium"][0].model == "codex/gpt-6.1-terra"
     assert client.chains["medium"][0].backend == "codex"
     assert client.clients["codex"].role == "chain"
     assert "opencode" not in client.clients
@@ -1488,7 +1488,7 @@ def test_judge_call_reaches_the_codex_cli_at_medium_effort(tmp_path):
     )
     config = {
         "codex": {"enabled": True, "binary": "/opt/codex"},
-        "llm": {"chains": {"medium": ["codex/gpt-5.6-terra"]}},
+        "llm": {"chains": {"medium": ["codex/gpt-6.1-terra"]}},
     }
     with patch("scripts.codex_client.shutil.which", return_value="/opt/codex"), \
          patch("scripts.codex_client.subprocess.run", return_value=ok) as run:
@@ -1496,5 +1496,5 @@ def test_judge_call_reaches_the_codex_cli_at_medium_effort(tmp_path):
         assert client.invoke("judge this", tier="medium", system_prompt="rubric") == "{}"
 
     cmd = run.call_args.args[0]
-    assert cmd[cmd.index("-m") + 1] == "gpt-5.6-terra"
+    assert cmd[cmd.index("-m") + 1] == "gpt-6.1-terra"
     assert 'model_reasoning_effort="medium"' in cmd

@@ -8,7 +8,7 @@ that can reach a given model, inferred from the model's routing prefix, so a
 tier's order is free to interleave them:
 
     heavy:
-      - codex/gpt-5.6-sol                                 # subscription CLI
+      - codex/gpt-6.2-sol                                 # subscription CLI
       - nvidia-direct/nvidia/nemotron-3-ultra-550b-a55b   # free, via HTTP
       - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free # free, via HTTP
 
@@ -54,16 +54,16 @@ BACKEND_PREFIXES = {
 # config with no chain must not quietly route to the free CLI models.
 DEFAULT_CHAINS: Dict[str, List[str]] = {
     "heavy": [
-        "codex/gpt-5.6-sol",
+        "codex/gpt-6.2-sol",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
         "openrouter/dots-studio/dots-3-note-preview:free",
     ],
     "medium": [
-        "codex/gpt-5.6-terra",
+        "codex/gpt-6.1-terra",
         "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
     ],
     "light": [
-        "codex/gpt-5.6-luna",
+        "codex/gpt-6-luna",
         "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
     ],
 }

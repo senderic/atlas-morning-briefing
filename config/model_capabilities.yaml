@@ -20,22 +20,21 @@ model_capabilities:
   # reasoning-disabled call uses `reasoning_disabled_effort`, the lowest effort
   # this pipeline uses. The CLI returns only the final agent message, so there
   # is no chain-of-thought to leak into the response.
-  # All three answered under `codex exec` with these flags on 2026-10-08.
-  codex/gpt-5.6-sol:
+  codex/gpt-6.2-sol:
     supports_reasoning_control: true
     reasoning_control_method: "effort_flag"
     reasoning_disabled_effort: "low"
     known_cot_leakage: false
     non_reasoning_variant: null
 
-  codex/gpt-5.6-terra:
+  codex/gpt-6.1-terra:
     supports_reasoning_control: true
     reasoning_control_method: "effort_flag"
     reasoning_disabled_effort: "low"
     known_cot_leakage: false
     non_reasoning_variant: null
 
-  codex/gpt-5.6-luna:
+  codex/gpt-6-luna:
     supports_reasoning_control: true
     reasoning_control_method: "effort_flag"
     reasoning_disabled_effort: "low"

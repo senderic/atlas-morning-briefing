@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from scripts.codex_client import CodexClient
 from scripts.llm_chain import (
     DEFAULT_CHAINS,
     TIERS,
@@ -31,20 +32,20 @@ PRODUCTION_CONFIGS = ["config.yaml", "config_local.yaml", "config_finance.yaml"]
 # their previous relative order behind it.
 PRODUCTION_CHAINS = {
     "heavy": [
-        "codex/gpt-5.6-sol",
+        "codex/gpt-6.2-sol",
         "nvidia-direct/nvidia/nemotron-3-ultra-550b-a55b",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
         "openrouter/dots-studio/dots-3-note-preview:free",
     ],
     "medium": [
-        "codex/gpt-5.6-terra",
+        "codex/gpt-6.1-terra",
         "nvidia-direct/nvidia/nemotron-3-super-120b-a12b",
         "openrouter/dots-studio/dots-3-note-preview:free",
         "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
         "openrouter/nex-agi/nex-n2.5-pro:free",
     ],
     "light": [
-        "codex/gpt-5.6-luna",
+        "codex/gpt-6-luna",
         "nvidia-direct/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
         "openrouter/cohere/north-mini-code:free",
@@ -66,6 +67,19 @@ def test_production_chains_are_codex_first_with_free_http_fallbacks(config_name)
     for tier in TIERS:
         assert chains[tier][0].backend == "codex"
         assert all(r.backend in {"nvidia", "openrouter"} for r in chains[tier][1:])
+
+
+@pytest.mark.parametrize("config_name", [*PRODUCTION_CONFIGS, "config.yaml.example"])
+def test_codex_writer_and_rates_match_the_configured_tiers(config_name):
+    config = _load(config_name)
+    codex = config["codex"]
+    models = {
+        tier: config["llm"]["chains"][tier][0].removeprefix("codex/")
+        for tier in TIERS
+    }
+    assert codex["model"] == models["heavy"] == CodexClient.DEFAULT_MODEL
+    assert set(models.values()) == set(codex["pricing"])
+    assert codex["pricing"] == CodexClient.DEFAULT_MODEL_PRICING
 
 
 @pytest.mark.parametrize("config_name", PRODUCTION_CONFIGS)
@@ -125,7 +139,7 @@ def test_default_chains_never_route_to_opencode():
     chains = build_model_chains({})
 
     assert [chains[tier][0].model for tier in TIERS] == [
-        "codex/gpt-5.6-sol", "codex/gpt-5.6-terra", "codex/gpt-5.6-luna",
+        "codex/gpt-6.2-sol", "codex/gpt-6.1-terra", "codex/gpt-6-luna",
     ]
     for tier in TIERS:
         assert all(r.backend != "opencode" for r in chains[tier])
@@ -179,7 +193,7 @@ class TestCodexFallsThrough:
             assert composite.invoke("rank", tier="medium") == "from the fallback rung"
 
         assert nxt.models == ["nvidia-direct/nvidia/nemotron-3-super-120b-a12b"]
-        assert "codex/gpt-5.6-terra` did not answer" in composite._render_fallback_note()
+        assert "codex/gpt-6.1-terra` did not answer" in composite._render_fallback_note()
 
     def test_missing_binary_falls_through_without_starting_a_process(self):
         from unittest.mock import patch
@@ -229,9 +243,9 @@ class TestResolveBackend:
         ("opencode/muse-spark-1.3-contributor-free", "opencode"),
         ("opencode-go/deepseek-v4-pro", "opencode"),
         ("gemini/pro", "gemini"),
-        ("codex/gpt-5.6-sol", "codex"),
-        ("codex/gpt-5.6-terra", "codex"),
-        ("codex/gpt-5.6-luna", "codex"),
+        ("codex/gpt-6.2-sol", "codex"),
+        ("codex/gpt-6.1-terra", "codex"),
+        ("codex/gpt-6-luna", "codex"),
     ])
     def test_known_prefixes(self, model, backend):
         assert resolve_backend(model) == backend
@@ -245,7 +259,7 @@ class TestResolveBackend:
         """Guessing wrong on a paid prefix spends money."""
         assert resolve_backend("mystery/model") is None
         # A bare Codex model id carries no routing prefix and is not routable.
-        assert resolve_backend("gpt-5.6-sol") is None
+        assert resolve_backend("gpt-6.2-sol") is None
         assert resolve_backend("nvidia/nemotron:free") is None
 
 

@@ -204,7 +204,7 @@ briefing_profile:
     setup:
       - "One home Linux server: an Intel NUC with a dual-core Core i7-7567U (4 threads) and 8 GB of RAM"
       - "No discrete GPU -- integrated Intel Iris Plus Graphics 650 only, so no CUDA and no local model training or large-model inference"
-      - "Hosted LLMs reached through the Codex CLI subscription (GPT-5.6 models, prompt in and text out); no self-hosted model serving"
+      - "Hosted LLMs reached through the Codex CLI subscription (GPT-6 models, prompt in and text out); no self-hosted model serving"
       - "Python and standard open-source libraries"
 
 # --- Fork-local briefing sections (scripts/briefing_extensions.py) ---
@@ -508,7 +508,7 @@ codex:
   enabled: true
   binary: "/home/eric/.local/bin/codex"
   # --- report writer ---
-  model: "gpt-5.6-sol"
+  model: "gpt-6.2-sol"
   reasoning_effort: "high"
   timeout_seconds: 300
   max_calls_per_run: 5
@@ -549,13 +549,20 @@ codex:
   call_log_path: "logs/codex-calls.jsonl"
   # API-equivalent estimate shown in the footer, PER MODEL. Codex CLI uses
   # subscription authentication, so this is informational rather than a billed
-  # API charge. A model with no entry is reported as "unknown" — terra and
-  # luna rates are not known; add them here rather than borrowing sol's.
+  # API charge. Estimates use standard short-context rates.
   pricing:
-    gpt-5.6-sol:
+    gpt-6.2-sol:
       input_per_million: 2.0
-      cached_input_per_million: 0.2
+      cached_input_per_million: 0.1
       output_per_million: 10.0
+    gpt-6.1-terra:
+      input_per_million: 1.0
+      cached_input_per_million: 0.05
+      output_per_million: 5.0
+    gpt-6-luna:
+      input_per_million: 0.1
+      cached_input_per_million: 0.01
+      output_per_million: 0.5
 
 # OpenCode CLI backend — DISABLED, and no rung in llm.chains routes to it.
 # Its free models were slow and unreliable (the medium one timed out on ~80%
@@ -592,18 +599,18 @@ opencode:
 llm:
   chains:
     heavy:
-      - "codex/gpt-5.6-sol"                                 # Codex CLI (subscription)
+      - "codex/gpt-6.2-sol"                                 # Codex CLI (subscription)
       - "nvidia-direct/nvidia/nemotron-3-ultra-550b-a55b"   # free NVIDIA NIM
       - "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" # free, 550B / 1M ctx
       - "openrouter/dots-studio/dots-3-note-preview:free"   # free, 512k ctx
     medium:
-      - "codex/gpt-5.6-terra"                               # Codex CLI (subscription)
+      - "codex/gpt-6.1-terra"                               # Codex CLI (subscription)
       - "nvidia-direct/nvidia/nemotron-3-super-120b-a12b"   # free NVIDIA NIM
       - "openrouter/dots-studio/dots-3-note-preview:free"   # free, 512k ctx
       - "openrouter/nvidia/nemotron-3-super-120b-a12b:free" # free, degrade to light
       - "openrouter/nex-agi/nex-n2.5-pro:free"              # free, 262k ctx
     light:
-      - "codex/gpt-5.6-luna"                                # Codex CLI (subscription)
+      - "codex/gpt-6-luna"                                # Codex CLI (subscription)
       - "nvidia-direct/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" # free NVIDIA NIM
       - "openrouter/nvidia/nemotron-3-super-120b-a12b:free" # free, 120B-A12B / 262k
       - "openrouter/cohere/north-mini-code:free"            # free, 256k ctx

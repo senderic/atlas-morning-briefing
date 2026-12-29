@@ -159,7 +159,7 @@ class TestInvocation:
             assert client.usage_stats["cached_input_tokens"] == 2
             assert client.usage_stats["output_tokens"] == 4
             assert client.usage_stats["reasoning_output_tokens"] == 6
-            assert client.usage_stats["model"] == "gpt-5.6-sol"
+            assert client.usage_stats["model"] == "gpt-6.2-sol"
 
     def test_malformed_lines_are_ignored_when_completion_is_valid(self):
         raw = "bad\n" + success_jsonl()
@@ -270,7 +270,7 @@ class TestCallLog:
 
         record = json.loads(log_path.read_text().strip())
         assert record["status"] == "success"
-        assert record["model"] == "gpt-5.6-sol"
+        assert record["model"] == "gpt-6.2-sol"
         assert record["input_tokens"] == 101
         assert record["output_tokens"] == 23
         assert "secret" not in log_path.read_text()
@@ -378,16 +378,16 @@ def model_and_effort(run_call):
 
 class TestChainModelSelection:
     def test_routing_prefix_is_stripped_before_the_cli(self):
-        """`-m codex/gpt-5.6-terra` is not a model the CLI knows."""
+        """`-m codex/gpt-6.1-terra` is not a model the CLI knows."""
         with (
             patch("scripts.codex_client.shutil.which", return_value=CODEX),
             patch("scripts.codex_client.subprocess.run", return_value=completed(success_jsonl())) as run,
         ):
             client = make_chain_client()
-            assert client.invoke("p", tier="medium", model="codex/gpt-5.6-terra") == "A useful report."
+            assert client.invoke("p", tier="medium", model="codex/gpt-6.1-terra") == "A useful report."
 
         cmd = run.call_args.args[0]
-        assert cmd[cmd.index("-m") + 1] == "gpt-5.6-terra"
+        assert cmd[cmd.index("-m") + 1] == "gpt-6.1-terra"
         assert not any("codex/" in part for part in cmd[1:])
 
     def test_serves_exactly_the_model_it_is_handed(self):
@@ -396,12 +396,12 @@ class TestChainModelSelection:
             patch("scripts.codex_client.shutil.which", return_value=CODEX),
             patch("scripts.codex_client.subprocess.run", return_value=completed(success_jsonl())) as run,
         ):
-            client = make_chain_client(model="gpt-5.6-sol")
-            client.invoke("p", tier="light", model="codex/gpt-5.6-luna")
-            client.invoke("p", tier="heavy", model="codex/gpt-5.6-luna")
+            client = make_chain_client(model="gpt-6.2-sol")
+            client.invoke("p", tier="light", model="codex/gpt-6-luna")
+            client.invoke("p", tier="heavy", model="codex/gpt-6-luna")
 
         assert [model_and_effort(c)[0] for c in run.call_args_list] == [
-            "gpt-5.6-luna", "gpt-5.6-luna",
+            "gpt-6-luna", "gpt-6-luna",
         ]
 
     def test_a_failed_model_is_not_replaced_by_another(self):
@@ -413,9 +413,9 @@ class TestChainModelSelection:
             ) as run,
         ):
             client = make_chain_client()
-            assert client.invoke("p", tier="medium", model="codex/gpt-5.6-terra") is None
+            assert client.invoke("p", tier="medium", model="codex/gpt-6.1-terra") is None
 
-        assert {model_and_effort(c)[0] for c in run.call_args_list} == {"gpt-5.6-terra"}
+        assert {model_and_effort(c)[0] for c in run.call_args_list} == {"gpt-6.1-terra"}
 
 
 class TestChainReasoningEffort:
@@ -425,7 +425,7 @@ class TestChainReasoningEffort:
             patch("scripts.codex_client.subprocess.run", return_value=completed(success_jsonl())) as run,
         ):
             for tier in tiers:
-                client.invoke("p", tier=tier, model="codex/gpt-5.6-sol", **kwargs)
+                client.invoke("p", tier=tier, model="codex/gpt-6.2-sol", **kwargs)
         return [model_and_effort(c)[1] for c in run.call_args_list]
 
     def test_effort_scales_with_the_tier_by_default(self):
@@ -461,8 +461,8 @@ class TestChainReasoningEffort:
             client.invoke("p", tier="light")
             client.invoke("p", tier="medium", reasoning_enabled=False)
         assert [model_and_effort(c) for c in run.call_args_list] == [
-            ("gpt-5.6-sol", 'model_reasoning_effort="high"'),
-            ("gpt-5.6-sol", 'model_reasoning_effort="high"'),
+            ("gpt-6.2-sol", 'model_reasoning_effort="high"'),
+            ("gpt-6.2-sol", 'model_reasoning_effort="high"'),
         ]
 
 
@@ -481,7 +481,7 @@ class TestChainBudget:
         ):
             writer = CodexClient(config)
             chain = CodexClient(config, role="chain")
-            results = [chain.invoke("p", model="codex/gpt-5.6-luna") for _ in range(4)]
+            results = [chain.invoke("p", model="codex/gpt-6-luna") for _ in range(4)]
             assert results == ["A useful report."] * 3 + [None]
             # Draining the chain budget leaves the writer's untouched.
             assert writer.invoke("prose") == "A useful report."
@@ -511,7 +511,7 @@ class TestChainRetries:
             patch("scripts.codex_client.time.sleep"),
         ):
             client = make_chain_client()
-            assert client.invoke("p", model="codex/gpt-5.6-terra") == "A useful report."
+            assert client.invoke("p", model="codex/gpt-6.1-terra") == "A useful report."
         assert run.call_count == 2
         assert client.usage_stats["calls"] == 2
         assert client.usage_stats["failures"] == 1
@@ -526,7 +526,7 @@ class TestChainRetries:
             patch("scripts.codex_client.time.sleep"),
         ):
             client = make_chain_client(chain={"max_retries": 1})
-            assert client.invoke("p", model="codex/gpt-5.6-terra") is None
+            assert client.invoke("p", model="codex/gpt-6.1-terra") is None
         assert run.call_count == 2
 
     def test_non_recoverable_error_fails_the_rung_without_a_retry(self):
@@ -574,11 +574,11 @@ class TestChainOutage:
         ):
             client = make_chain_client(chain={"max_consecutive_failures": 2})
             assert client.available is True
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
             assert client.available is True
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
             assert client.available is False
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
         assert run.call_count == 2
 
     def test_a_success_resets_the_failure_streak(self):
@@ -593,19 +593,19 @@ class TestChainOutage:
         ):
             client = make_chain_client(chain={"max_consecutive_failures": 2})
             for _ in responses:
-                client.invoke("p", model="codex/gpt-5.6-luna")
+                client.invoke("p", model="codex/gpt-6-luna")
             assert client.available is True
 
     def test_missing_binary_and_exhausted_budget_fail_quietly(self):
         with patch("scripts.codex_client.shutil.which", return_value=None):
-            assert make_chain_client().invoke("p", model="codex/gpt-5.6-luna") is None
+            assert make_chain_client().invoke("p", model="codex/gpt-6-luna") is None
         with (
             patch("scripts.codex_client.shutil.which", return_value=CODEX),
             patch("scripts.codex_client.subprocess.run", return_value=completed(success_jsonl())),
         ):
             client = make_chain_client(chain={"max_calls_per_run": 1})
-            client.invoke("p", model="codex/gpt-5.6-luna")
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            client.invoke("p", model="codex/gpt-6-luna")
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
             # Running out of budget is not an outage.
             assert client.available is True
 
@@ -640,7 +640,7 @@ class TestChainConcurrency:
             threads = [
                 threading.Thread(
                     target=client.invoke, args=("p",),
-                    kwargs={"tier": "light", "model": "codex/gpt-5.6-luna"},
+                    kwargs={"tier": "light", "model": "codex/gpt-6-luna"},
                 )
                 for _ in range(12)
             ]
@@ -649,7 +649,7 @@ class TestChainConcurrency:
             for t in threads:
                 t.join()
             # The budget was 12 and 12 ran: a 13th must be refused.
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
 
         assert state["peak"] <= 3
         assert client.usage_stats["calls"] == 12
@@ -679,11 +679,11 @@ class TestChainConcurrency:
                 chain={"max_concurrent_requests": 1, "queue_timeout_seconds": 0.05}
             )
             holder = threading.Thread(
-                target=client.invoke, args=("p",), kwargs={"model": "codex/gpt-5.6-luna"}
+                target=client.invoke, args=("p",), kwargs={"model": "codex/gpt-6-luna"}
             )
             holder.start()
             assert started.wait(5)
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
             release.set()
             holder.join()
 
@@ -701,15 +701,15 @@ class TestChainCallLog:
         ):
             CodexClient(config).invoke("prose", tier="heavy")
             CodexClient(config, role="chain").invoke(
-                "rank", tier="medium", model="codex/gpt-5.6-terra"
+                "rank", tier="medium", model="codex/gpt-6.1-terra"
             )
 
         writer, chain = [json.loads(line) for line in log_path.read_text().splitlines()]
         assert writer["caller"] == "writer"
-        assert writer["model"] == "gpt-5.6-sol"
+        assert writer["model"] == "gpt-6.2-sol"
         assert chain["caller"] == "chain"
         assert chain["tier"] == "medium"
-        assert chain["model"] == "gpt-5.6-terra"
+        assert chain["model"] == "gpt-6.1-terra"
         assert chain["reasoning_effort"] == "medium"
 
     def test_error_text_from_the_cli_is_never_logged(self, tmp_path):
@@ -723,7 +723,7 @@ class TestChainCallLog:
             ),
         ):
             client = make_chain_client(call_log_path=str(log_path))
-            assert client.invoke("p", model="codex/gpt-5.6-luna") is None
+            assert client.invoke("p", model="codex/gpt-6-luna") is None
 
         record = json.loads(log_path.read_text().strip())
         assert record["error_category"] == "nonzero_exit"
@@ -746,30 +746,30 @@ class TestPerModelPricing:
         return client.get_usage_summary()
 
     def test_unpriced_model_is_reported_as_unknown_not_at_sol_rates(self):
-        summary = self._served(make_chain_client(), "codex/gpt-5.6-sol", "codex/gpt-5.6-terra")
+        summary = self._served(make_chain_client(), "codex/gpt-6.2-sol", "codex/unpriced-model")
         rows = {line.split("|")[1].strip(): line for line in summary.splitlines() if line.startswith("| `")}
-        assert "$2.000000" in rows["`gpt-5.6-sol`"]
-        assert "unknown" in rows["`gpt-5.6-terra`"]
-        assert "$" not in rows["`gpt-5.6-terra`"]
+        assert "$2.000000" in rows["`gpt-6.2-sol`"]
+        assert "unknown" in rows["`unpriced-model`"]
+        assert "$" not in rows["`unpriced-model`"]
 
     def test_rates_come_from_config_per_model(self):
         client = make_chain_client(
-            pricing={"gpt-5.6-terra": {"input_per_million": 0.5, "output_per_million": 3.0}}
+            pricing={"gpt-6.1-terra": {"input_per_million": 0.5, "output_per_million": 3.0}}
         )
-        assert "$0.500000" in self._served(client, "codex/gpt-5.6-terra")
+        assert "$0.500000" in self._served(client, "codex/gpt-6.1-terra")
 
     def test_legacy_flat_rates_apply_to_the_configured_model_only(self):
         client = make_chain_client(
-            model="gpt-5.6-sol",
+            model="gpt-6.2-sol",
             pricing={"input_per_million": 4.0, "cached_input_per_million": 0.4, "output_per_million": 9.0},
         )
-        summary = self._served(client, "codex/gpt-5.6-sol", "codex/gpt-5.6-luna")
+        summary = self._served(client, "codex/gpt-6.2-sol", "codex/gpt-6-luna")
         assert "$4.000000" in summary
-        assert summary.count("unknown") >= 1
+        assert "$0.100000" in summary
 
     def test_a_model_can_be_explicitly_unpriced(self):
-        client = make_chain_client(pricing={"gpt-5.6-sol": None})
-        assert "$" not in self._served(client, "codex/gpt-5.6-sol").split("|\n")[-2]
+        client = make_chain_client(pricing={"gpt-6.2-sol": None})
+        assert "$" not in self._served(client, "codex/gpt-6.2-sol").split("|\n")[-2]
 
 
 class TestChainUsageSummary:
@@ -782,7 +782,7 @@ class TestChainUsageSummary:
             patch("scripts.codex_client.shutil.which", return_value=CODEX),
             patch("scripts.codex_client.subprocess.run", return_value=completed(success_jsonl())),
         ):
-            client.invoke("p", tier="light", model="codex/gpt-5.6-luna")
+            client.invoke("p", tier="light", model="codex/gpt-6-luna")
         summary = client.get_usage_summary()
         assert "## Codex Chain Usage Summary" in summary
         assert "subscription" in summary
@@ -823,7 +823,7 @@ class TestToolHardening:
     def test_chain_calls_run_with_no_tools_by_default(self):
         argv = self._argv(
             CodexClient({"executable": CODEX}, role="chain"),
-            tier="light", model="codex/gpt-5.6-luna",
+            tier="light", model="codex/gpt-6-luna",
         )
         assert {
             "shell_tool", "unified_exec", "view_image", "apps", "plugins",
@@ -847,7 +847,7 @@ class TestToolHardening:
     def test_a_chain_call_can_opt_in_to_web_search(self):
         argv = self._argv(
             CodexClient({"executable": CODEX}, role="chain"),
-            tier="light", model="codex/gpt-5.6-luna", web_search=True,
+            tier="light", model="codex/gpt-6-luna", web_search=True,
         )
         assert 'web_search="live"' in self._overrides(argv)
         assert 'web_search="disabled"' not in self._overrides(argv)
@@ -864,7 +864,7 @@ class TestToolHardening:
         client = CodexClient(
             {"executable": CODEX, "chain": {"allow_web_search": False}}, role="chain"
         )
-        argv = self._argv(client, model="codex/gpt-5.6-luna", web_search=True)
+        argv = self._argv(client, model="codex/gpt-6-luna", web_search=True)
         assert 'web_search="disabled"' in self._overrides(argv)
         assert "code_mode_host" in self._disabled(argv)
 
@@ -897,8 +897,8 @@ class TestToolHardening:
             patch("scripts.codex_client.shutil.which", return_value=CODEX),
             patch("scripts.codex_client.subprocess.run", return_value=completed(stream)),
         ):
-            assert client.invoke("p", model="codex/gpt-5.6-luna", web_search=True)
-            assert client.invoke("p", model="codex/gpt-5.6-luna")
+            assert client.invoke("p", model="codex/gpt-6-luna", web_search=True)
+            assert client.invoke("p", model="codex/gpt-6-luna")
         first, second = [json.loads(line) for line in log.read_text().splitlines()]
         assert first["web_search"] is True and first["web_searches"] == 2
         # A call that did not ask for search but shows search activity is the

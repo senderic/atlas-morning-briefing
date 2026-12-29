@@ -94,9 +94,9 @@ class TestRunOrchestration:
             "chain": {"max_calls_per_run": 40},
         }
         base_config["llm"] = {"chains": {
-            "heavy": ["codex/gpt-5.6-sol"],
-            "medium": ["codex/gpt-5.6-terra"],
-            "light": ["codex/gpt-5.6-luna"],
+            "heavy": ["codex/gpt-6.2-sol"],
+            "medium": ["codex/gpt-6.1-terra"],
+            "light": ["codex/gpt-6-luna"],
         }}
         runner = BriefingRunner(base_config, dry_run=True)
 
@@ -105,7 +105,7 @@ class TestRunOrchestration:
         assert (chain_client.role, chain_client.max_calls) == ("chain", 40)
         assert (runner.codex_client.role, runner.codex_client.max_calls) == ("writer", 5)
         assert runner.report_writer.codex is runner.codex_client
-        assert [r.model for r in runner.llm_client.chains["medium"]] == ["codex/gpt-5.6-terra"]
+        assert [r.model for r in runner.llm_client.chains["medium"]] == ["codex/gpt-6.1-terra"]
 
     def test_unavailable_codex_leaves_the_deterministic_pipeline_intact(
         self, base_config, tmp_path, monkeypatch
@@ -114,9 +114,9 @@ class TestRunOrchestration:
         monkeypatch.chdir(tmp_path)
         base_config["codex"] = {"enabled": True, "binary": "/opt/missing-codex"}
         base_config["llm"] = {"chains": {
-            "heavy": ["codex/gpt-5.6-sol"],
-            "medium": ["codex/gpt-5.6-terra"],
-            "light": ["codex/gpt-5.6-luna"],
+            "heavy": ["codex/gpt-6.2-sol"],
+            "medium": ["codex/gpt-6.1-terra"],
+            "light": ["codex/gpt-6-luna"],
         }}
         runner = BriefingRunner(base_config, dry_run=True)
         assert runner.intelligence.available is False

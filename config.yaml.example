@@ -304,7 +304,7 @@ codex:
   enabled: false
   binary: "codex"
   # --- report writer ---
-  model: "gpt-5.6-sol"
+  model: "gpt-6.2-sol"
   reasoning_effort: "high"
   timeout_seconds: 300
   max_calls_per_run: 5
@@ -332,13 +332,20 @@ codex:
   # One JSONL line per attempt; `caller` separates writer, chain and preflight.
   call_log_path: "logs/codex-calls.jsonl"
   # API-equivalent estimate for the usage footer, PER MODEL — informational,
-  # since the CLI is not billed per token. A model with no entry is reported
-  # as "unknown".
+  # since the CLI is not billed per token. Estimates use standard short-context rates.
   pricing:
-    gpt-5.6-sol:
+    gpt-6.2-sol:
       input_per_million: 2.0
-      cached_input_per_million: 0.2
+      cached_input_per_million: 0.1
       output_per_million: 10.0
+    gpt-6.1-terra:
+      input_per_million: 1.0
+      cached_input_per_million: 0.05
+      output_per_million: 5.0
+    gpt-6-luna:
+      input_per_million: 0.1
+      cached_input_per_million: 0.01
+      output_per_million: 0.5
 
 # OpenCode CLI backend — a TRANSPORT, not a tier. Disabled, and no rung in
 # llm.chains routes to it: it runs `opencode run --auto`, which is not a safe
@@ -374,15 +381,15 @@ opencode:
 llm:
   chains:
     heavy:
-      - "codex/gpt-5.6-sol"
+      - "codex/gpt-6.2-sol"
       - "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
       - "openrouter/dots-studio/dots-3-note-preview:free"
     medium:
-      - "codex/gpt-5.6-terra"
+      - "codex/gpt-6.1-terra"
       - "openrouter/dots-studio/dots-3-note-preview:free"
       - "openrouter/nvidia/nemotron-3-super-120b-a12b:free"
     light:
-      - "codex/gpt-5.6-luna"
+      - "codex/gpt-6-luna"
       - "openrouter/nvidia/nemotron-3-super-120b-a12b:free"
       - "openrouter/cohere/north-mini-code:free"
   # Per-RUNG window. Each rung is one model, so this only has to cover that

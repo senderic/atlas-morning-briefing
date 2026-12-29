@@ -165,7 +165,7 @@ class TestCodexConfig:
                 "codex": {
                     "executable": "",
                     "binary": "/opt/codex",
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6.2-sol",
                     "reasoning_effort": "high",
                     "timeout_seconds": 300,
                     "max_calls_per_run": 5,
@@ -185,7 +185,7 @@ class TestCodexConfig:
             codex:
               enabled: true
               binary: /opt/codex
-              model: gpt-5.6-sol
+              model: gpt-6.2-sol
               reasoning_effort: high
               timeout_seconds: {timeout_literal}
               max_calls_per_run: 5
@@ -203,7 +203,7 @@ class TestCodexConfig:
             (
                 {
                     "enabled": True,
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6.2-sol",
                     "reasoning_effort": "high",
                     "timeout_seconds": 300,
                     "max_calls_per_run": 5,
@@ -224,7 +224,7 @@ class TestCodexConfig:
                 {
                     "enabled": True,
                     "binary": "/opt/codex",
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6.2-sol",
                     "reasoning_effort": "high",
                     "timeout_seconds": 0,
                     "max_calls_per_run": 5,
@@ -235,7 +235,7 @@ class TestCodexConfig:
                 {
                     "enabled": True,
                     "binary": "/opt/codex",
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6.2-sol",
                     "reasoning_effort": "high",
                     "timeout_seconds": 300,
                     "max_calls_per_run": 0,
@@ -246,7 +246,7 @@ class TestCodexConfig:
                 {
                     "enabled": True,
                     "binary": "/opt/codex",
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6.2-sol",
                     "reasoning_effort": "unsupported",
                     "timeout_seconds": 300,
                     "max_calls_per_run": 5,
@@ -269,7 +269,7 @@ class TestCodexConfig:
             "codex": {
                 "enabled": True,
                 "binary": "/home/eric/.local/bin/codex",
-                "model": "gpt-5.6-sol",
+                "model": "gpt-6.2-sol",
                 "reasoning_effort": "high",
                 "timeout_seconds": 300,
                 "max_calls_per_run": 5,
@@ -292,7 +292,7 @@ class TestCodexConfig:
         expected = {
             "enabled": True,
             "binary": "/home/eric/.local/bin/codex",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "reasoning_effort": "high",
             "timeout_seconds": 300,
             "max_calls_per_run": 5,
@@ -344,15 +344,15 @@ class TestCodexChainTransport:
     _CODEX = {
         "enabled": True,
         "binary": "/opt/codex",
-        "model": "gpt-5.6-sol",
+        "model": "gpt-6.2-sol",
         "reasoning_effort": "high",
         "timeout_seconds": 300,
         "max_calls_per_run": 5,
     }
     _CHAINS = {
-        "heavy": ["codex/gpt-5.6-sol"],
-        "medium": ["codex/gpt-5.6-terra"],
-        "light": ["codex/gpt-5.6-luna"],
+        "heavy": ["codex/gpt-6.2-sol"],
+        "medium": ["codex/gpt-6.1-terra"],
+        "light": ["codex/gpt-6-luna"],
     }
 
     def _validate(self, codex=None, llm=None):
@@ -370,10 +370,10 @@ class TestCodexChainTransport:
     def test_codex_rung_with_the_transport_disabled_is_flagged(self):
         is_valid, messages = self._validate(codex={"enabled": False})
         assert is_valid is True
-        assert any("codex/gpt-5.6-terra needs the 'codex' backend" in m for m in messages)
+        assert any("codex/gpt-6.1-terra needs the 'codex' backend" in m for m in messages)
 
     def test_unknown_prefix_message_lists_codex(self):
-        _, messages = self._validate(llm={"chains": dict(self._CHAINS, heavy=["gpt-5.6-sol"])})
+        _, messages = self._validate(llm={"chains": dict(self._CHAINS, heavy=["gpt-6.2-sol"])})
         assert any("no known routing prefix" in m and "codex/" in m for m in messages)
 
     @pytest.mark.parametrize("chain,needle", [

@@ -319,18 +319,18 @@ class TestCodexRungsAreProbed:
     def test_codex_rungs_are_in_the_matrix_when_enabled(self):
         config = {
             "codex": {"enabled": True},
-            "llm": {"chains": {"medium": ["codex/gpt-5.6-terra"]}, "preflight_skip": []},
+            "llm": {"chains": {"medium": ["codex/gpt-6.1-terra"]}, "preflight_skip": []},
         }
         by_tier = dict(pf.build_test_matrix(config))
         assert [(r.model, r.backend) for r in by_tier["medium"]] == [
-            ("codex/gpt-5.6-terra", "codex")
+            ("codex/gpt-6.1-terra", "codex")
         ]
 
     def test_codex_rungs_are_dropped_when_the_transport_is_disabled(self):
         config = {
             "codex": {"enabled": False},
             "openrouter": {"enabled": True},
-            "llm": {"chains": {"medium": ["codex/gpt-5.6-terra", "openrouter/m:free"]}},
+            "llm": {"chains": {"medium": ["codex/gpt-6.1-terra", "openrouter/m:free"]}},
         }
         by_tier = dict(pf.build_test_matrix(config))
         assert [r.model for r in by_tier["medium"]] == ["openrouter/m:free"]
@@ -341,9 +341,9 @@ class TestCodexRungsAreProbed:
         matrix = dict(pf.build_test_matrix(config))
 
         assert {tier: rungs[0].model for tier, rungs in matrix.items()} == {
-            "heavy": "codex/gpt-5.6-sol",
-            "medium": "codex/gpt-5.6-terra",
-            "light": "codex/gpt-5.6-luna",
+            "heavy": "codex/gpt-6.2-sol",
+            "medium": "codex/gpt-6.1-terra",
+            "light": "codex/gpt-6-luna",
         }
         assert not any(r.backend == "opencode" for rungs in matrix.values() for r in rungs)
 
@@ -356,15 +356,15 @@ class TestCodexRungsAreProbed:
             seen.update(model=model, tier=tier, codex_config=codex_config)
             return pf._probe_result(True, 1.0)
 
-        rungs = [Rung(model="codex/gpt-5.6-luna", backend="codex")]
+        rungs = [Rung(model="codex/gpt-6-luna", backend="codex")]
         with patch.object(pf, "test_codex_model", side_effect=fake):
             result = pf.probe_chain("light", rungs, {"codex": self._CODEX})
 
         assert result["available"] is True
         assert result["backend"] == "codex"
-        assert result["model"] == "codex/gpt-5.6-luna"
+        assert result["model"] == "codex/gpt-6-luna"
         assert seen == {
-            "model": "codex/gpt-5.6-luna", "tier": "light", "codex_config": self._CODEX,
+            "model": "codex/gpt-6-luna", "tier": "light", "codex_config": self._CODEX,
         }
 
     def test_probe_runs_the_cli_as_the_chain_would(self):
@@ -372,13 +372,13 @@ class TestCodexRungsAreProbed:
              patch("scripts.codex_client.subprocess.run",
                    return_value=self._completed(self._OK)) as run:
             result = pf.test_codex_model(
-                "codex/gpt-5.6-terra", tier="medium", codex_config=self._CODEX
+                "codex/gpt-6.1-terra", tier="medium", codex_config=self._CODEX
             )
 
         assert result["available"] is True
         cmd = run.call_args.args[0]
         assert cmd[0] == "/opt/codex"
-        assert cmd[cmd.index("-m") + 1] == "gpt-5.6-terra"
+        assert cmd[cmd.index("-m") + 1] == "gpt-6.1-terra"
         assert 'model_reasoning_effort="medium"' in cmd
         assert run.call_args.kwargs["timeout"] == pf.CODEX_TEST_TIMEOUT
         run.assert_called_once()
@@ -387,7 +387,7 @@ class TestCodexRungsAreProbed:
         with patch("scripts.codex_client.shutil.which", return_value="/opt/codex"), \
              patch("scripts.codex_client.subprocess.run",
                    return_value=self._completed("", returncode=1)) as run:
-            result = pf.test_codex_model("codex/gpt-5.6-sol", tier="heavy",
+            result = pf.test_codex_model("codex/gpt-6.2-sol", tier="heavy",
                                          codex_config=self._CODEX)
 
         assert result["available"] is False
@@ -397,7 +397,7 @@ class TestCodexRungsAreProbed:
     def test_missing_binary_is_reported_without_starting_a_process(self):
         with patch("scripts.codex_client.shutil.which", return_value=None), \
              patch("scripts.codex_client.subprocess.run") as run:
-            result = pf.test_codex_model("codex/gpt-5.6-sol", codex_config=self._CODEX)
+            result = pf.test_codex_model("codex/gpt-6.2-sol", codex_config=self._CODEX)
 
         assert result["available"] is False
         assert "not found" in result["error"]
@@ -411,7 +411,7 @@ class TestCodexRungsAreProbed:
         with patch("scripts.codex_client.shutil.which", return_value="/opt/codex"), \
              patch("scripts.codex_client.subprocess.run",
                    return_value=self._completed(self._OK)):
-            pf.test_codex_model("codex/gpt-5.6-luna", tier="light", codex_config=config)
+            pf.test_codex_model("codex/gpt-6-luna", tier="light", codex_config=config)
 
         record = json.loads(log_path.read_text().strip())
         assert record["caller"] == "preflight"

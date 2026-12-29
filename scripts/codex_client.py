@@ -90,11 +90,11 @@ _WEB_SEARCH_ON: Tuple[str, ...] = ("-c", 'web_search="live"')
 class CodexClient(BaseLLMClient):
     """Invoke one Codex CLI process per request, as the writer or a chain rung."""
 
-    # Routing prefix of a chain rung (`codex/gpt-5.6-terra`). It is ours, not
+    # Routing prefix of a chain rung (`codex/gpt-6.1-terra`). It is ours, not
     # the CLI's: `codex exec -m` wants the bare model id.
     ROUTING_PREFIX = "codex/"
 
-    DEFAULT_MODEL = "gpt-5.6-sol"
+    DEFAULT_MODEL = "gpt-6.2-sol"
     DEFAULT_REASONING = "high"
     DEFAULT_TIMEOUT = 300
     DEFAULT_MAX_CALLS = 5
@@ -115,17 +115,30 @@ class CodexClient(BaseLLMClient):
     # the rest of the run, so an outage costs a few timeouts, not one per call.
     DEFAULT_CHAIN_MAX_CONSECUTIVE_FAILURES = 3
     DEFAULT_CHAIN_REASONING = {"heavy": "high", "medium": "medium", "light": "low"}
-    # API-equivalent rates for GPT-5.6 Sol. Codex CLI remains authenticated
+    # Standard short-context rates from https://developers.openai.com/api/docs/pricing/
+    # for GPT-6.2 Sol. Codex CLI remains authenticated
     # through the user's subscription; these rates estimate comparable API
     # value and are not a claim that the CLI call incurred a token charge.
     DEFAULT_PRICING = {
         "input_per_million": 2.0,
-        "cached_input_per_million": 0.2,
+        "cached_input_per_million": 0.1,
         "output_per_million": 10.0,
     }
     # Rates are per model. A model with no entry is reported as "unknown"
     # rather than costed at another model's rates.
-    DEFAULT_MODEL_PRICING = {"gpt-5.6-sol": DEFAULT_PRICING}
+    DEFAULT_MODEL_PRICING = {
+        DEFAULT_MODEL: DEFAULT_PRICING,
+        "gpt-6.1-terra": {
+            "input_per_million": 1.0,
+            "cached_input_per_million": 0.05,
+            "output_per_million": 5.0,
+        },
+        "gpt-6-luna": {
+            "input_per_million": 0.1,
+            "cached_input_per_million": 0.01,
+            "output_per_million": 0.5,
+        },
+    }
 
     def __init__(
         self,

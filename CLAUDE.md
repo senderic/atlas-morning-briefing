@@ -38,13 +38,13 @@ These are the things that mislead a fresh reader of this repo:
    llm:
      chains:
        heavy:
-         - "codex/gpt-5.6-sol"                                 # Codex CLI (subscription)
+         - "codex/gpt-6.2-sol"                                 # Codex CLI (subscription)
          - "nvidia-direct/nvidia/nemotron-3-ultra-550b-a55b"   # free, via HTTP
          - "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" # free, via HTTP
    ```
 
    A backend is a **transport**, not a tier. Which one serves a rung is inferred from its routing prefix (`codex/`, `nvidia-direct/`, `openrouter/`, `opencode/`, `opencode-go/`, `gemini/`) in `scripts/llm_chain.py`; `CompositeClient` walks the rungs and calls `client.invoke(..., model=<slug>)`. A client serves exactly the model it is handed and **never substitutes another** — a backend that picked its own would jump the chain's queue, possibly onto a paid rung the chain deliberately placed last.
-   - **`codex`** — `scripts/codex_client.py`, shells out to `codex exec -m <model>` (the `codex/` prefix is stripped first). **The first rung of every tier**: heavy `gpt-5.6-sol`, medium `gpt-5.6-terra`, light `gpt-5.6-luna`, with reasoning effort scaled per tier (`codex.chain.reasoning_effort`). Subscription-authenticated, not billed per token, so it is probed by preflight like any free rung. The same class also serves the report writer (`scripts/report_writer.py`) as a **separate instance with a separate budget**: `codex.max_calls_per_run` is the writer's, `codex.chain.max_calls_per_run` the chain's.
+   - **`codex`** — `scripts/codex_client.py`, shells out to `codex exec -m <model>` (the `codex/` prefix is stripped first). **The first rung of every tier**: heavy `gpt-6.2-sol`, medium `gpt-6.1-terra`, light `gpt-6-luna`, with reasoning effort scaled per tier (`codex.chain.reasoning_effort`). Subscription-authenticated, not billed per token, so it is probed by preflight like any free rung. The same class also serves the report writer (`scripts/report_writer.py`) as a **separate instance with a separate budget**: `codex.max_calls_per_run` is the writer's, `codex.chain.max_calls_per_run` the chain's.
    - **`nvidia`** — `scripts/nvidia_client.py`, direct NVIDIA NIM HTTP API (`nvidia-direct/` slugs), free. Fallback behind Codex.
    - **`openrouter`** — `scripts/openrouter_client.py`, HTTP API, `:free` slugs only. Fallback behind Codex. A healthy run bills **$0.00** and the usage summary flags it loudly if it doesn't.
    - **`opencode` (disabled).** `scripts/opencode_client.py` stays in the tree, but `opencode.enabled: false` in all three configs and no chain routes to it: its free models were slow and unreliable, and it ran `opencode run --auto` over untrusted feed text.
